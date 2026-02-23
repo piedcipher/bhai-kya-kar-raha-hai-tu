@@ -22,6 +22,13 @@ renderCurrentBlockImage = () => {
     });
 };
 
+// renders current block audio
+renderCurrentBlockAudio = () => {
+    chrome.storage.local.get(["block-audio"], (result) => {
+        document.querySelector("#block-audio-view").src = result["block-audio"] ?? "";
+    });
+};
+
 // renders block-list on popup (UI)
 displayBlockList = () => {
     // clears the block-list
@@ -48,6 +55,9 @@ displayBlockList = () => {
 
     // renders current block image
     renderCurrentBlockImage();
+
+    // renders current block audio
+    renderCurrentBlockAudio();
 };
 
 // initial render
@@ -90,5 +100,45 @@ document.querySelector("#reset-block-image").onclick = () => {
     }, () => {
         renderCurrentBlockImage();
         document.querySelector("#save-block-image").disabled = "true";
+    });
+};
+
+// handles custom audio input from the user
+document.querySelector("#block-audio").onchange = (e) => {
+    const validTypes = ["audio/mpeg", "audio/ogg", "audio/wav"];
+    if (e.target.files[0].size <= 5000000 && validTypes.includes(e.target.files[0].type)) {
+        const reader = new FileReader();
+        reader.readAsDataURL(e.target.files[0]);
+        reader.onload = (_) => {
+            document.querySelector("#block-audio-view").src = reader.result;
+            document.querySelector("#save-block-audio").removeAttribute("disabled");
+        };
+    } else {
+        document.querySelector("#block-audio-view").src = "";
+        document.querySelector("#save-block-audio").disabled = "true";
+    }
+};
+
+// saves custom (block) audio to chrome's local storage (not localStorage)
+document.querySelector("#save-block-audio").onclick = (e) => {
+    chrome.storage.local.set({
+        "block-audio": document.querySelector("#block-audio-view").src
+    }, () => {
+        document.querySelector("#save-block-audio").disabled = "true";
+        chrome.storage.local.get(["block-audio"], (result) => {
+            document.querySelector("#block-audio-view").src = result["block-audio"];
+        });
+    });
+};
+
+// reset the block audio
+document.querySelector("#reset-block-audio").onclick = () => {
+    const response = confirm("Are you sure? It will remove the custom audio.");
+    if (!response) return;
+    chrome.storage.local.set({
+        "block-audio": null
+    }, () => {
+        document.querySelector("#block-audio-view").src = "";
+        document.querySelector("#save-block-audio").disabled = "true";
     });
 };
